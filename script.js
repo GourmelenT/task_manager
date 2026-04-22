@@ -24,6 +24,10 @@ class TaskManager {
         this.currentDate = new Date();
         this.theme = 'light';
         this.archiveDelay = 30; // jours avant archivage automatique
+        this.taskDraftStorageKey = 'taskDraft';
+        this.isInitializing = true;
+        this.hasUnsavedChanges = false;
+        this.lastExternalSaveAt = null;
         
         this.init();
     }
@@ -40,6 +44,8 @@ class TaskManager {
         this.checkRecurrence();
         this.autoArchive();
         this.render();
+        this.updateSaveStateBadge();
+        this.setupBeforeUnloadWarning();
         
         // Vérifier les rappels toutes les minutes
         setInterval(() => this.checkReminders(), 60000);
@@ -47,6 +53,10 @@ class TaskManager {
         setInterval(() => this.checkRecurrence(), 86400000);
         // Auto-archivage quotidien
         setInterval(() => this.autoArchive(), 86400000);
+
+        this.isInitializing = false;
+        this.hasUnsavedChanges = false;
+        this.updateSaveStateBadge();
     }
 
     // Initialiser les catégories par défaut
@@ -88,11 +98,13 @@ class TaskManager {
         document.getElementById('themeBtn').addEventListener('click', () => this.openThemeModal());
         document.getElementById('exportBtn').addEventListener('click', () => this.openExportModal());
         document.getElementById('importBtn').addEventListener('click', () => this.openImportModal());
+        document.getElementById('shortcutsBubble').addEventListener('click', () => this.openShortcutsModal());
 
         // Formulaire de tâche
         document.getElementById('taskForm').addEventListener('submit', (e) => this.saveTask(e));
         document.getElementById('closeTaskModal').addEventListener('click', () => this.closeModal('taskModal'));
         document.getElementById('cancelTaskBtn').addEventListener('click', () => this.closeModal('taskModal'));
+        this.setupTaskDraftListeners();
 
         // Formulaire de catégorie
         document.getElementById('categoryForm').addEventListener('submit', (e) => this.saveCategory(e));
@@ -186,6 +198,7 @@ class TaskManager {
         document.getElementById('closeContactsModal').addEventListener('click', () => this.closeModal('contactsModal'));
         document.getElementById('cancelContactBtn').addEventListener('click', () => this.closeModal('contactsModal'));
         document.getElementById('contactForm').addEventListener('submit', (e) => this.saveContact(e));
+        document.getElementById('closeShortcutsModal').addEventListener('click', () => this.closeModal('shortcutsModal'));
         
         // Rapports
         document.getElementById('generateWeeklyReport').addEventListener('click', () => this.generateReport('weekly'));
@@ -202,6 +215,113 @@ class TaskManager {
         
         // Pièces jointes
         document.getElementById('taskAttachments').addEventListener('change', (e) => this.handleAttachments(e));
+
+        // Multi-select plus simple: un clic re-clique pour désélectionner
+        this.setupToggleMultiSelect('taskAssignees');
+        this.setupToggleMultiSelect('taskDependencies');
+    }
+
+    setupToggleMultiSelect(selectId) {
+        const select = document.getElementById(selectId);
+        if (!select) return;
+
+        select.addEventListener('mousedown', (e) => {
+            const option = e.target;
+            if (!(option instanceof HTMLOptionElement)) return;
+
+            e.preventDefault();
+            option.selected = !option.selected;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    }
+
+    setupTaskDraftListeners() {
+        const draftFieldIds = [
+            'taskName',
+            'taskDescription',
+            'taskDate',
+            'taskCategory',
+            'taskStatus',
+            'taskPriority',
+            'taskRecurrence',
+            'taskReminders',
+            'taskAssignees',
+            'taskDependencies'
+        ];
+
+        draftFieldIds.forEach((id) => {
+            const element = document.getElementById(id);
+            if (!element) return;
+
+            element.addEventListener('input', () => this.saveTaskDraft());
+            element.addEventListener('change', () => this.saveTaskDraft());
+        });
+    }
+
+    saveTaskDraft() {
+        if (this.editingTaskId) return;
+
+        const draft = {
+            name: document.getElementById('taskName')?.value || '',
+            description: document.getElementById('taskDescription')?.value || '',
+            date: document.getElementById('taskDate')?.value || '',
+            categoryId: document.getElementById('taskCategory')?.value || '',
+            status: document.getElementById('taskStatus')?.value || 'todo',
+            priority: document.getElementById('taskPriority')?.value || 'medium',
+            recurrence: document.getElementById('taskRecurrence')?.value || '',
+            reminders: Array.from(document.getElementById('taskReminders')?.selectedOptions || []).map(o => o.value),
+            assignees: Array.from(document.getElementById('taskAssignees')?.selectedOptions || []).map(o => o.value),
+            dependencies: Array.from(document.getElementById('taskDependencies')?.selectedOptions || []).map(o => o.value)
+        };
+
+        localStorage.setItem(this.taskDraftStorageKey, JSON.stringify(draft));
+    }
+
+    loadTaskDraft() {
+        const rawDraft = localStorage.getItem(this.taskDraftStorageKey);
+        if (!rawDraft) return null;
+
+        try {
+            return JSON.parse(rawDraft);
+        } catch (error) {
+            localStorage.removeItem(this.taskDraftStorageKey);
+            return null;
+        }
+    }
+
+    clearTaskDraft() {
+        localStorage.removeItem(this.taskDraftStorageKey);
+    }
+
+    applyTaskDraft(draft, assigneesSelect, dependenciesSelect) {
+        if (!draft) return;
+
+        if (draft.name) document.getElementById('taskName').value = draft.name;
+        if (draft.description) document.getElementById('taskDescription').value = draft.description;
+        if (draft.date) document.getElementById('taskDate').value = draft.date;
+        if (draft.categoryId) document.getElementById('taskCategory').value = draft.categoryId;
+        if (draft.status) document.getElementById('taskStatus').value = draft.status;
+        if (draft.priority) document.getElementById('taskPriority').value = draft.priority;
+        if (draft.recurrence) document.getElementById('taskRecurrence').value = draft.recurrence;
+
+        const taskRemindersSelect = document.getElementById('taskReminders');
+        if (taskRemindersSelect && Array.isArray(draft.reminders)) {
+            Array.from(taskRemindersSelect.options).forEach(option => {
+                option.selected = draft.reminders.includes(option.value);
+            });
+        }
+
+        if (assigneesSelect && Array.isArray(draft.assignees)) {
+            Array.from(assigneesSelect.options).forEach(option => {
+                option.selected = draft.assignees.includes(option.value);
+            });
+        }
+
+        if (dependenciesSelect && Array.isArray(draft.dependencies)) {
+            Array.from(dependenciesSelect.options).forEach(option => {
+                option.selected = draft.dependencies.includes(option.value);
+            });
+        }
     }
 
     // Changer de vue
@@ -271,7 +391,13 @@ class TaskManager {
                 document.getElementById('taskRecurrence').value = task.recurrence || '';
                 
                 // Rappels
-                document.getElementById('taskReminders').value = task.reminders ? task.reminders.join(', ') : '';
+                const taskRemindersSelect = document.getElementById('taskReminders');
+                if (taskRemindersSelect) {
+                    const reminderValues = (task.reminders || []).map(r => String(r));
+                    Array.from(taskRemindersSelect.options).forEach(option => {
+                        option.selected = reminderValues.includes(option.value);
+                    });
+                }
                 
                 // Assignés
                 if (assigneesSelect && task.assignees) {
@@ -323,14 +449,28 @@ class TaskManager {
             
             // Définir la date par défaut à aujourd'hui
             document.getElementById('taskDate').value = new Date().toISOString().split('T')[0];
+
+            // Restaurer un éventuel brouillon de nouvelle tâche
+            const draft = this.loadTaskDraft();
+            this.applyTaskDraft(draft, assigneesSelect, dependenciesSelect);
         }
         
         modal.classList.add('active');
+
+        // Toujours ouvrir la modale en haut du contenu
+        const modalContent = modal.querySelector('.modal-content');
+        if (modalContent) {
+            modalContent.scrollTop = 0;
+            requestAnimationFrame(() => {
+                modalContent.scrollTop = 0;
+            });
+        }
     }
 
     // Sauvegarder la tâche
     async saveTask(e) {
         e.preventDefault();
+        const isEditing = Boolean(this.editingTaskId);
         
         const name = document.getElementById('taskName').value.trim();
         const description = document.getElementById('taskDescription').value.trim();
@@ -341,8 +481,12 @@ class TaskManager {
         const assigneesSelect = document.getElementById('taskAssignees');
         const assignees = assigneesSelect ? Array.from(assigneesSelect.selectedOptions).map(o => o.value) : [];
         const recurrence = document.getElementById('taskRecurrence').value;
-        const remindersInput = document.getElementById('taskReminders').value.trim();
-        const reminders = remindersInput ? remindersInput.split(',').map(r => parseInt(r.trim())).filter(r => !isNaN(r)) : [];
+        const remindersSelect = document.getElementById('taskReminders');
+        const reminders = remindersSelect
+            ? Array.from(remindersSelect.selectedOptions)
+                .map(option => parseInt(option.value, 10))
+                .filter(value => !isNaN(value))
+            : [];
         const dependenciesSelect = document.getElementById('taskDependencies');
         const dependencies = dependenciesSelect ? Array.from(dependenciesSelect.selectedOptions).map(o => o.value) : [];
         
@@ -430,6 +574,9 @@ class TaskManager {
         }
 
         this._pendingAttachments = [];
+        if (!isEditing) {
+            this.clearTaskDraft();
+        }
         this.saveToStorage();
         this.closeModal('taskModal');
         this.render();
@@ -590,6 +737,10 @@ class TaskManager {
                 this.exportToPDF(filteredTasks);
                 break;
         }
+
+            this.hasUnsavedChanges = false;
+            this.lastExternalSaveAt = new Date().toISOString();
+            this.updateSaveStateBadge();
         
         this.closeModal('exportModal');
     }
@@ -883,6 +1034,10 @@ class TaskManager {
         document.getElementById('contactsModal').classList.add('active');
         this.renderContactsList();
         document.getElementById('contactForm').reset();
+    }
+
+    openShortcutsModal() {
+        document.getElementById('shortcutsModal').classList.add('active');
     }
 
     saveContact(e) {
@@ -1405,17 +1560,18 @@ class TaskManager {
         const category = this.categories.find(c => c.id === task.categoryId);
         const dateStatus = this.getDateStatus(task.date);
         const reminderStatus = this.getReminderStatus(task);
+        const isOverdue = dateStatus === 'overdue' || reminderStatus === 'late';
+        const isReminderActive = !isOverdue && reminderStatus === 'on-time';
         const isBlocked = this.isTaskBlocked(task);
         const blockingTasks = this.getBlockingTasks(task);
         
         return `
-            <div class="task-card status-${task.status} ${task.completed ? 'completed' : ''} ${isBlocked ? 'task-blocked' : ''}" data-task-id="${task.id}" draggable="true">
+            <div class="task-card status-${task.status} ${task.completed ? 'completed' : ''} ${isBlocked ? 'task-blocked' : ''} ${isOverdue ? 'task-overdue' : ''} ${isReminderActive ? 'task-reminder-active' : ''}" data-task-id="${task.id}" draggable="true">
                 <div class="task-header">
                     <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''} ${isBlocked ? 'disabled title="Tâche bloquée"' : ''}
                            onclick="taskManager.toggleTaskComplete('${task.id}')">
                     <div class="task-title">
                         ${this.escapeHtml(task.name)}
-                        ${reminderStatus ? `<span class="reminder-indicator reminder-${reminderStatus}" title="${reminderStatus === 'late' ? 'En retard !' : 'Rappel actif'}"></span>` : ''}
                     </div>
                     <div class="task-actions">
                         <button onclick="taskManager.openTaskModal('${task.id}')" title="Modifier">✏️</button>
@@ -1545,6 +1701,12 @@ class TaskManager {
         localStorage.setItem('contacts', JSON.stringify(this.contacts));
         localStorage.setItem('archivedTasks', JSON.stringify(this.archivedTasks));
         localStorage.setItem('dailyNotes', JSON.stringify(this.dailyNotes));
+
+        if (!this.isInitializing) {
+            this.hasUnsavedChanges = false;
+            this.lastExternalSaveAt = new Date().toISOString();
+            this.updateSaveStateBadge();
+        }
     }
 
     loadFromStorage() {
@@ -1572,6 +1734,33 @@ class TaskManager {
         }
     }
 
+    updateSaveStateBadge() {
+        const badge = document.getElementById('saveStateBadge');
+        if (!badge) return;
+
+        if (!this.hasUnsavedChanges) {
+            const details = this.lastExternalSaveAt
+                ? ` (${new Date(this.lastExternalSaveAt).toLocaleTimeString('fr-FR')})`
+                : '';
+            badge.textContent = `Sauvegarde locale OK${details}`;
+            badge.classList.remove('unsaved');
+            badge.classList.add('saved');
+            return;
+        }
+
+        badge.textContent = 'Modifications non sauvegardées';
+        badge.classList.remove('saved');
+        badge.classList.add('unsaved');
+    }
+
+    setupBeforeUnloadWarning() {
+        window.addEventListener('beforeunload', (event) => {
+            event.preventDefault();
+            // Les navigateurs modernes ignorent le texte personnalisé et affichent leur propre message.
+            event.returnValue = 'Avez-vous pense a sauvegarder vos donnees ?';
+        });
+    }
+
     // ==========================================
     // NOUVELLES FONCTIONNALITÉS
     // ==========================================
@@ -1579,30 +1768,35 @@ class TaskManager {
     // Raccourcis clavier
     setupKeyboardShortcuts() {
         document.addEventListener('keydown', (e) => {
-            // Ctrl+N : Nouvelle tâche
-            if (e.ctrlKey && e.key === 'n') {
+            // Alt+N : Nouvelle tâche
+            if (e.altKey && e.key === 'n') {
                 e.preventDefault();
                 this.openTaskModal();
             }
-            // Ctrl+F : Focus sur la recherche
-            if (e.ctrlKey && e.key === 'f') {
+            // Alt+F : Focus sur la recherche
+            if (e.altKey && e.key === 'f') {
                 e.preventDefault();
                 document.getElementById('searchInput').focus();
             }
-            // Ctrl+K : Ouvrir contacts
-            if (e.ctrlKey && e.key === 'k') {
+            // Alt+K : Ouvrir contacts
+            if (e.altKey && e.key === 'k') {
                 e.preventDefault();
                 this.openContactsModal();
             }
-            // Ctrl+E : Export
-            if (e.ctrlKey && e.key === 'e') {
+            // Alt+E : Export
+            if (e.altKey && e.key === 'e') {
                 e.preventDefault();
                 this.openExportModal();
             }
-            // Ctrl+I : Import
-            if (e.ctrlKey && e.key === 'i') {
+            // Alt+I : Import
+            if (e.altKey && e.key === 'i') {
                 e.preventDefault();
                 this.openImportModal();
+            }
+            // Alt+H : Aide raccourcis
+            if (e.altKey && e.key === 'h') {
+                e.preventDefault();
+                this.openShortcutsModal();
             }
             // Échap : Fermer toutes les modales
             if (e.key === 'Escape') {

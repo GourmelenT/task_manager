@@ -17,6 +17,7 @@
                 <button id="contactsBtn" class="btn btn-icon" title="Contacts">👤</button>
                 <button id="exportBtn" class="btn btn-primary" title="Exporter les données">💾 Exporter</button>
                 <button id="importBtn" class="btn btn-secondary" title="Importer des données">📤 Importer</button>
+                <span id="saveStateBadge" class="save-state saved" title="État de sauvegarde">Sauvegardé</span>
             </div>
         </header>
 
@@ -194,6 +195,8 @@
         </div>
     </div>
 
+    <button id="shortcutsBubble" class="shortcuts-bubble" title="Afficher les raccourcis clavier">⌨</button>
+
     <!-- Modal d'ajout/modification de tâche -->
     <div id="taskModal" class="modal">
         <div class="modal-content">
@@ -254,9 +257,16 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="taskReminders">Rappels (minutes avant échéance)</label>
-                    <input type="text" id="taskReminders" placeholder="Ex: 60, 1440 (1 jour)">
-                    <small style="color:var(--text-secondary)">Séparez par des virgules (ex: 30, 60, 1440)</small>
+                    <label for="taskReminders">Rappels (sélection multiple)</label>
+                    <select id="taskReminders" multiple style="height:120px;">
+                        <option value="60">1 heure avant</option>
+                        <option value="120">2 heures avant</option>
+                        <option value="180">3 heures avant</option>
+                        <option value="1440">1 jour avant</option>
+                        <option value="2880">2 jours avant</option>
+                        <option value="4320">3 jours avant</option>
+                    </select>
+                    <small style="color:var(--text-secondary)">Maintenez Ctrl (ou Cmd sur Mac) pour sélectionner plusieurs rappels.</small>
                 </div>
                 <div class="form-group">
                     <label for="taskDependencies">Dépend de (tâches à terminer avant)</label>
@@ -384,6 +394,45 @@
                 <div style="margin-top:20px;">
                     <h3>Liste des contacts</h3>
                     <div id="contactsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="shortcutsModal" class="modal">
+        <div class="modal-content small">
+            <div class="modal-header">
+                <h2>Raccourcis clavier</h2>
+                <button class="close-btn" id="closeShortcutsModal">&times;</button>
+            </div>
+            <div class="shortcuts-list">
+                <div class="shortcut-item">
+                    <span class="shortcut-action">Nouvelle tâche</span>
+                    <span class="shortcut-keys"><kbd>Alt</kbd><kbd>N</kbd></span>
+                </div>
+                <div class="shortcut-item">
+                    <span class="shortcut-action">Rechercher</span>
+                    <span class="shortcut-keys"><kbd>Alt</kbd><kbd>F</kbd></span>
+                </div>
+                <div class="shortcut-item">
+                    <span class="shortcut-action">Ouvrir les contacts</span>
+                    <span class="shortcut-keys"><kbd>Alt</kbd><kbd>K</kbd></span>
+                </div>
+                <div class="shortcut-item">
+                    <span class="shortcut-action">Exporter</span>
+                    <span class="shortcut-keys"><kbd>Alt</kbd><kbd>E</kbd></span>
+                </div>
+                <div class="shortcut-item">
+                    <span class="shortcut-action">Importer</span>
+                    <span class="shortcut-keys"><kbd>Alt</kbd><kbd>I</kbd></span>
+                </div>
+                <div class="shortcut-item">
+                    <span class="shortcut-action">Afficher cette aide</span>
+                    <span class="shortcut-keys"><kbd>Alt</kbd><kbd>H</kbd></span>
+                </div>
+                <div class="shortcut-item">
+                    <span class="shortcut-action">Fermer les fenêtres</span>
+                    <span class="shortcut-keys"><kbd>Esc</kbd></span>
                 </div>
             </div>
         </div>

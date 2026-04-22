@@ -103,6 +103,8 @@ body {
 .header-controls {
     display: flex;
     gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
 }
 
 /* Barre de recherche et filtres */
@@ -351,6 +353,40 @@ body {
 
 .task-card.status-review {
     border-left: 4px solid var(--status-review);
+}
+
+.task-card.task-overdue {
+    background: rgba(231, 76, 60, 0.08);
+    border-color: rgba(231, 76, 60, 0.35);
+    animation: overdue-card-pulse 2.6s ease-in-out infinite;
+}
+
+.task-card.task-reminder-active {
+    background: rgba(46, 204, 113, 0.07);
+    border-color: rgba(46, 204, 113, 0.32);
+    animation: reminder-card-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes overdue-card-pulse {
+    0%, 100% {
+        background: rgba(231, 76, 60, 0.06);
+        box-shadow: 0 1px 4px rgba(231, 76, 60, 0.08);
+    }
+    50% {
+        background: rgba(231, 76, 60, 0.11);
+        box-shadow: 0 6px 14px rgba(231, 76, 60, 0.12);
+    }
+}
+
+@keyframes reminder-card-pulse {
+    0%, 100% {
+        background: rgba(46, 204, 113, 0.05);
+        box-shadow: 0 1px 4px rgba(46, 204, 113, 0.08);
+    }
+    50% {
+        background: rgba(46, 204, 113, 0.1);
+        box-shadow: 0 6px 14px rgba(46, 204, 113, 0.12);
+    }
 }
 
 .task-header {
@@ -613,25 +649,6 @@ body {
 
 .comment-text {
     color: var(--text-color);
-}
-
-/* Indicateurs de rappel */
-.reminder-indicator {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    margin-left: 5px;
-}
-
-.reminder-on-time {
-    background: var(--secondary-color);
-    animation: pulse-green 2s infinite;
-}
-
-.reminder-late {
-    background: var(--danger-color);
-    animation: pulse-red 1s infinite;
 }
 
 @keyframes pulse-green {
@@ -1006,6 +1023,70 @@ body {
     font-weight: 600;
 }
 
+.shortcuts-bubble {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    width: 58px;
+    height: 58px;
+    border: none;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1abc9c 0%, #16a085 100%);
+    color: white;
+    font-size: 1.4em;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(22, 160, 133, 0.35);
+    z-index: 900;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.shortcuts-bubble:hover {
+    transform: translateY(-3px) scale(1.03);
+    box-shadow: 0 14px 28px rgba(22, 160, 133, 0.42);
+}
+
+.shortcuts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.shortcut-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--background-color);
+    border: 1px solid var(--border-color);
+}
+
+.shortcut-action {
+    color: var(--text-color);
+    font-weight: 600;
+}
+
+.shortcut-keys {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.shortcut-keys kbd {
+    min-width: 34px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--card-background);
+    border: 1px solid var(--border-color);
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+    text-align: center;
+    font-family: inherit;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
 /* Options de thème */
 .theme-options h3 {
     margin: 20px 0 15px 0;
@@ -1106,6 +1187,22 @@ body {
     
     .dashboard-charts {
         grid-template-columns: 1fr;
+    }
+
+    .shortcuts-bubble {
+        right: 16px;
+        bottom: 16px;
+        width: 52px;
+        height: 52px;
+    }
+
+    .shortcut-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .shortcut-keys {
+        justify-content: flex-start;
     }
 }
 
@@ -1365,14 +1462,38 @@ body {
     display: flex;
     gap: 10px;
     align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
 }
 
-#exportBtn, #importBtn {
+#exportBtn,
+#importBtn {
     padding: 10px 20px;
     font-weight: 600;
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+.save-state {
+    padding: 8px 12px;
+    border-radius: 999px;
+    font-size: 0.85em;
+    font-weight: 700;
+    border: 2px solid transparent;
+}
+
+.save-state.saved {
+    background: rgba(46, 204, 113, 0.15);
+    color: #1e8449;
+    border-color: rgba(46, 204, 113, 0.4);
+}
+
+.save-state.unsaved {
+    background: rgba(231, 76, 60, 0.14);
+    color: #a5281b;
+    border-color: rgba(231, 76, 60, 0.35);
+    animation: pulse 1.5s infinite;
 }
 
 /* Tri */
