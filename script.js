@@ -121,7 +121,7 @@
     }
     const old = readLegacy();
     state = C.normalise(old, today());
-    if (!state.categories.length) state.categories = [['Travail', '#2f6fdb'], ['Personnel', '#1f9d63'], ['Maison', '#d9822b']].map(([name, color]) => ({ id: C.uid(), name, color }));
+    if (!state.categories.length) state.categories = [['Projets', '#2f6fdb'], ['Réunions', '#1f9d63'], ['Administratif', '#d9822b']].map(([name, color]) => ({ id: C.uid(), name, color }));
     await hoistFiles(state);
     // Les anciennes données ne sont pas effacées : elles restent un filet de sécurité.
     const n = state.tasks.length + state.archived.length;
@@ -285,7 +285,7 @@
   };
   const doneToday = () => state.tasks.filter(t => t.status === 'done' && t.completedAt && C.toDay(new Date(t.completedAt)) === today()).sort((a, b) => b.completedAt.localeCompare(a.completedAt));
   function welcome() {
-    const ex = ['Appeler le dentiste demain à 14h', 'Sortir les poubelles tous les mardis', 'Payer la facture avant vendredi !urgent'];
+    const ex = ["Réunion d'équipe lundi à 10h #réunions", 'Envoyer le compte rendu avant vendredi !urgent', "Point d'avancement tous les mardis à 9h"];
     return h('div.empty', null, h('strong', null, 'Ton cahier est vide.'),
       h('p', null, "Écris une tâche comme tu la dirais : la date, l'heure et la répétition sont comprises toutes seules. Essaie avec :"),
       h('div.examples', null, ex.map(t => btn(t, () => { const i = $('quickInput'); i.value = t; i.focus(); refreshQuick(); }))));
@@ -726,7 +726,7 @@
     const line = (a, b) => h('tr', null, h('td', null, a), h('td', null, b)), k = x => h('kbd', null, x);
     openDialog('Astuces et raccourcis', 'box', [
       h('p', null, 'Dans le champ du haut, écris comme tu parles :'),
-      h('table', null, h('tbody', null, line('demain, lundi, le 5 janvier, dans 3 jours', 'la date'), line('à 14h, 9h30', "l'heure"), line('tous les mardis, chaque mois', 'la répétition'), line('#maison', 'la catégorie'), line('@léa', 'la personne'), line('!urgent, !haute, !basse', 'la priorité'))),
+      h('table', null, h('tbody', null, line('demain, lundi, le 5 janvier, dans 3 jours', 'la date'), line('à 14h, 9h30', "l'heure"), line('tous les mardis, chaque mois', 'la répétition'), line('#réunions', 'la catégorie'), line('@léa', 'la personne'), line('!urgent, !haute, !basse', 'la priorité'))),
       h('h3', null, 'Au clavier'),
       h('table', null, h('tbody', null, line(k('N'), 'Nouvelle tâche'), line(k('/'), 'Rechercher'), line([k('1'), ' à ', k('4')], "Aujourd'hui, Toutes, Tableau, Calendrier"), line(k('?'), 'Cette aide'), line(k('Échap'), 'Fermer')))
     ]);

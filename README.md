@@ -14,10 +14,10 @@ Un carnet de tâches simple, gratuit et sans compte. Il s'ouvre dans le navigate
 
 | Tu écris | Elle comprend |
 |---|---|
-| `Appeler le dentiste demain à 14h` | la date et l'heure |
-| `Sortir les poubelles tous les mardis` | la répétition |
-| `Rendre le rapport avant vendredi !urgent` | la date et la priorité |
-| `Acheter du filament #maison @léa` | la catégorie et la personne |
+| `Réunion d'équipe lundi à 10h` | la date et l'heure |
+| `Point d'avancement tous les mardis` | la répétition |
+| `Envoyer le compte rendu avant vendredi !urgent` | la date et la priorité |
+| `Préparer la démo #projets @léa` | la catégorie et la personne |
 
 Tout peut aussi se choisir à la main sous le champ de saisie.
 
